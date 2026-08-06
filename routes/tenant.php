@@ -33,11 +33,9 @@ Route::middleware([
         ]);
     });
 
-    Route::get('/dashboard', function () {
-        return Inertia\Inertia::render('Dashboard', [
-            'tenantId' => tenant('id')
-        ]);
-    })->middleware(['auth', 'verified'])->name('dashboard');
+    Route::get('/dashboard', [App\Http\Controllers\Tenant\DashboardController::class, 'index'])
+        ->middleware(['auth', 'verified'])
+        ->name('dashboard');
 
     // Public Auditor Verification Route (Phase 17-A)
     Route::get('/auditar/ramt/{folio}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'verifyRamt'])->name('activities.ramt.verify');
