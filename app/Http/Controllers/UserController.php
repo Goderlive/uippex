@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Sex;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Models\Department;
 use App\Models\AdministrativeUnit;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 
 class UserController extends Controller
@@ -32,6 +34,7 @@ class UserController extends Controller
         return Inertia::render('Users/Create', [
             'departments' => $departments,
             'roles' => $roles,
+            'sex_options' => Sex::options(),
         ]);
     }
 
@@ -43,6 +46,7 @@ class UserController extends Controller
             'password' => ['required', Rules\Password::defaults()],
             'role' => 'required|string|exists:roles,name',
             'department_id' => 'nullable|exists:departments,id',
+            'sex' => ['nullable', Rule::in(Sex::values())],
         ]);
 
         $masterDeptId = null;
@@ -53,6 +57,7 @@ class UserController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'sex' => $request->sex ?: null,
             'password' => Hash::make($request->password),
             'master_department_id' => $masterDeptId,
         ]);
@@ -79,6 +84,7 @@ class UserController extends Controller
             'current_department_id' => $currentDepartment ? $currentDepartment->id : null,
             'departments' => $departments,
             'roles' => $roles,
+            'sex_options' => Sex::options(),
         ]);
     }
 
@@ -90,6 +96,7 @@ class UserController extends Controller
             'password' => ['nullable', Rules\Password::defaults()],
             'role' => 'required|string|exists:roles,name',
             'department_id' => 'nullable|exists:departments,id',
+            'sex' => ['nullable', Rule::in(Sex::values())],
         ]);
 
         $masterDeptId = null;
@@ -100,6 +107,7 @@ class UserController extends Controller
         $user->update([
             'name' => $request->name,
             'email' => $request->email,
+            'sex' => $request->sex ?: null,
             'master_department_id' => $masterDeptId,
         ]);
 

@@ -7,8 +7,9 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import SexSelect from '@/Components/SexSelect';
 
-export default function DirectoryIndex({ auth, departments, flash }) {
+export default function DirectoryIndex({ auth, departments, flash, sex_options }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalContext, setModalContext] = useState(null); // { id_modelo, type_model, title }
 
@@ -18,6 +19,7 @@ export default function DirectoryIndex({ auth, departments, flash }) {
         academic_degree: '',
         first_name: '',
         last_name: '',
+        sex: '',
         position_title: '',
     });
 
@@ -29,6 +31,7 @@ export default function DirectoryIndex({ auth, departments, flash }) {
             academic_degree: currentHolder?.academic_degree || '',
             first_name: currentHolder?.first_name || '',
             last_name: currentHolder?.last_name || '',
+            sex: currentHolder?.sex || '',
             position_title: currentHolder?.position_title || '',
         });
         clearErrors();
@@ -186,6 +189,13 @@ export default function DirectoryIndex({ auth, departments, flash }) {
                                 <InputError message={errors.last_name} className="mt-2" />
                             </div>
                         </div>
+
+                        <SexSelect
+                            value={data.sex}
+                            options={sex_options}
+                            onChange={(value) => setData('sex', value)}
+                            error={errors.sex}
+                        />
 
                         <div>
                             <InputLabel htmlFor="position_title" value="Cargo Oficial (Ej. Director General)" />

@@ -91,7 +91,7 @@ export default function AuthenticatedLayout({ header, children }) {
                                                 <span className="inline-flex rounded-md h-full items-center">
                                                     <button
                                                         type="button"
-                                                        className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out focus:outline-none h-[64px] ${route().current('departments.*') || route().current('directory.*')
+                                                        className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out focus:outline-none h-[64px] ${route().current('departments.*') || route().current('directory.*') || route().current('trainings.*') || route().current('reports.*')
                                                             ? 'border-indigo-400 text-gray-900 dark:border-indigo-600 dark:text-gray-100'
                                                             : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-700 dark:hover:text-gray-300'
                                                             }`}
@@ -121,6 +121,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                                         </Dropdown.Link>
                                                         <Dropdown.Link href={route('departments.index') ?? '#'}>
                                                             Dependencias
+                                                        </Dropdown.Link>
+                                                        <Dropdown.Link href={route('trainings.index')}>
+                                                            Capacitaciones
+                                                        </Dropdown.Link>
+                                                        <Dropdown.Link href={route('reports.gender.index')}>
+                                                            Composición por sexo
                                                         </Dropdown.Link>
                                                     </>
                                                 )}
@@ -290,6 +296,18 @@ export default function AuthenticatedLayout({ header, children }) {
                                     active={route().current('departments.*')}
                                 >
                                     Ajustes: Dependencias
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('trainings.index')}
+                                    active={route().current('trainings.*')}
+                                >
+                                    Ajustes: Capacitaciones
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('reports.gender.index')}
+                                    active={route().current('reports.gender.*')}
+                                >
+                                    Ajustes: Composición por sexo
                                 </ResponsiveNavLink>
                             </>
                         )}

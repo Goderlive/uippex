@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\Sex;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\AdministrativeUnit;
 use App\Models\OfficeHolder;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class HolderDirectoryController extends Controller
@@ -29,7 +31,8 @@ class HolderDirectoryController extends Controller
         $departments = $query->get();
 
         return Inertia::render('Directory/Index', [
-            'departments' => $departments
+            'departments' => $departments,
+            'sex_options' => Sex::options(),
         ]);
     }
 
@@ -42,6 +45,7 @@ class HolderDirectoryController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'position_title' => 'required|string|max:150',
+            'sex' => ['nullable', Rule::in(Sex::values())],
         ]);
 
         $modelClass = $validated['type_model'] === 'Department' ? Department::class : AdministrativeUnit::class;
@@ -56,6 +60,7 @@ class HolderDirectoryController extends Controller
                 'academic_degree' => $validated['academic_degree'],
                 'first_name' => $validated['first_name'],
                 'last_name' => $validated['last_name'],
+                'sex' => $validated['sex'] ?? null,
                 'position_title' => $validated['position_title'],
             ]
         );

@@ -105,6 +105,23 @@ Route::middleware([
             });
         });
 
+        // Capacitación y reporte de composición por sexo
+        Route::middleware(['role:Super-Admin|PMD-Planeación'])->group(function () {
+            Route::prefix('capacitaciones')->name('trainings.')->group(function () {
+                Route::get('/', [App\Http\Controllers\Tenant\TrainingController::class, 'index'])->name('index');
+                Route::post('/', [App\Http\Controllers\Tenant\TrainingController::class, 'store'])->name('store');
+                Route::get('/{training}', [App\Http\Controllers\Tenant\TrainingController::class, 'show'])->name('show');
+                Route::delete('/{training}', [App\Http\Controllers\Tenant\TrainingController::class, 'destroy'])->name('destroy');
+                Route::post('/{training}/asistentes', [App\Http\Controllers\Tenant\TrainingController::class, 'storeAttendee'])->name('attendees.store');
+                Route::delete('/{training}/asistentes/{attendee}', [App\Http\Controllers\Tenant\TrainingController::class, 'destroyAttendee'])->name('attendees.destroy');
+            });
+
+            Route::prefix('reportes/composicion-por-sexo')->name('reports.gender.')->group(function () {
+                Route::get('/', [App\Http\Controllers\Tenant\GenderReportController::class, 'index'])->name('index');
+                Route::get('/pdf', [App\Http\Controllers\Tenant\GenderReportController::class, 'pdf'])->name('pdf');
+            });
+        });
+
         // Reconducciones OSFEM
         Route::prefix('reconducciones')->name('reconductions.')->group(function () {
             Route::get('/', [App\Http\Controllers\Tenant\ReconductionController::class, 'index'])->name('index');

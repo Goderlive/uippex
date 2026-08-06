@@ -4,8 +4,9 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import SexSelect from '@/Components/SexSelect';
 
-export default function Create({ departments, roles }) {
+export default function Create({ departments, roles, sex_options }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
@@ -13,6 +14,7 @@ export default function Create({ departments, roles }) {
         password_confirmation: '',
         role: '',
         department_id: '',
+        sex: '',
     });
 
     const submit = (e) => {
@@ -65,6 +67,13 @@ export default function Create({ departments, roles }) {
                                     />
                                     <InputError message={errors.email} className="mt-2" />
                                 </div>
+
+                                <SexSelect
+                                    value={data.sex}
+                                    options={sex_options}
+                                    onChange={(value) => setData('sex', value)}
+                                    error={errors.sex}
+                                />
 
                                 <div>
                                     <InputLabel htmlFor="role" value="Rol de Seguridad OSFEM" />
