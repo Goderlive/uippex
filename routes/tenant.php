@@ -37,6 +37,14 @@ Route::middleware([
         ->middleware(['auth', 'verified'])
         ->name('dashboard');
 
+    // Consulta pública del avance programático. Sin sesión: es el mecanismo de
+    // acceso ciudadano a la información del ejercicio. Con throttle porque es
+    // un endpoint abierto que agrega miles de registros en cada cálculo.
+    Route::prefix('transparencia')->name('public.progress.')->middleware('throttle:60,1')->group(function () {
+        Route::get('/', [App\Http\Controllers\Tenant\PublicProgressController::class, 'index'])->name('index');
+        Route::get('/dependencia/{department}', [App\Http\Controllers\Tenant\PublicProgressController::class, 'show'])->name('department');
+    });
+
     // Public Auditor Verification Route (Phase 17-A)
     Route::get('/auditar/ramt/{folio}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'verifyRamt'])->name('activities.ramt.verify');
 

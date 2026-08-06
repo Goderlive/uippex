@@ -38,7 +38,46 @@ class DashboardMetrics
     public function build(?int $throughMonth = null, ?int $departmentId = null): array
     {
         $throughMonth = $this->resolveThroughMonth($throughMonth);
+        [$rows, $activityCount, $validated, $pending] = $this->load($throughMonth, $departmentId);
 
+        return [
+            'through_month' => $throughMonth,
+            'month_name' => $this->monthName($throughMonth),
+            'summary' => $this->summary($rows, $activityCount, $pending, $validated),
+            'quarters' => $this->quarters($rows, $throughMonth),
+            'departments' => $this->byDepartment($rows),
+            'lagging' => $this->lagging($rows),
+        ];
+    }
+
+    /**
+     * El detalle de una sola dependencia, desglosado por área y actividad.
+     * Lo usa la consulta pública, donde el ciudadano llega por dependencia y no
+     * por el agregado del municipio.
+     *
+     * @return array<string, mixed>
+     */
+    public function detail(int $departmentId, ?int $throughMonth = null): array
+    {
+        $throughMonth = $this->resolveThroughMonth($throughMonth);
+        [$rows, $activityCount, $validated, $pending] = $this->load($throughMonth, $departmentId);
+
+        return [
+            'through_month' => $throughMonth,
+            'month_name' => $this->monthName($throughMonth),
+            'summary' => $this->summary($rows, $activityCount, $pending, $validated),
+            'quarters' => $this->quarters($rows, $throughMonth),
+            'areas' => $this->byArea($rows),
+        ];
+    }
+
+    /**
+     * Carga las actividades del ámbito y les cruza los reportes validados.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: int, 2: int, 3: int}
+     */
+    private function load(int $throughMonth, ?int $departmentId): array
+    {
         $activities = SubstantiveActivity::query()
             ->with([
                 'monthlySchedule',
@@ -73,15 +112,11 @@ class DashboardMetrics
             }
         }
 
-        $rows = $this->buildRows($activities, $executedByActivityMonth, $throughMonth);
-
         return [
-            'through_month' => $throughMonth,
-            'month_name' => $this->monthName($throughMonth),
-            'summary' => $this->summary($rows, $activities->count(), $pendingCount, count($executedByActivityMonth)),
-            'quarters' => $this->quarters($rows, $throughMonth),
-            'departments' => $this->byDepartment($rows),
-            'lagging' => $this->lagging($rows),
+            $this->buildRows($activities, $executedByActivityMonth, $throughMonth),
+            $activities->count(),
+            count($executedByActivityMonth),
+            $pendingCount,
         ];
     }
 
@@ -240,6 +275,61 @@ class DashboardMetrics
 
             return $a['compliance'] <=> $b['compliance'];
         });
+
+        return $out;
+    }
+
+    /**
+     * Las actividades de una dependencia, agrupadas por área.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function byArea(array $rows): array
+    {
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $key = $row['unit_name'];
+
+            $grouped[$key] ??= [
+                'name' => $key,
+                'programmed' => 0.0,
+                'executed' => 0.0,
+                'activities' => [],
+            ];
+
+            $grouped[$key]['programmed'] += $row['programmed_to_date'];
+            $grouped[$key]['executed'] += $row['executed_to_date'];
+
+            $compliance = $this->rate($row['executed_to_date'], $row['programmed_to_date']);
+
+            $grouped[$key]['activities'][] = [
+                'id' => $row['activity_id'],
+                'name' => $row['activity_name'],
+                'measurement_unit' => $row['measurement_unit'],
+                'programmed' => round($row['programmed_to_date'], 2),
+                'executed' => round($row['executed_to_date'], 2),
+                'compliance' => $compliance,
+                'status' => $this->status($compliance),
+            ];
+        }
+
+        $out = [];
+
+        foreach ($grouped as $area) {
+            $compliance = $this->rate($area['executed'], $area['programmed']);
+
+            $out[] = [
+                ...$area,
+                'programmed' => round($area['programmed'], 2),
+                'executed' => round($area['executed'], 2),
+                'compliance' => $compliance,
+                'status' => $this->status($compliance),
+            ];
+        }
+
+        usort($out, fn (array $a, array $b) => strcmp($a['name'], $b['name']));
 
         return $out;
     }
