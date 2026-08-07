@@ -31,3 +31,6 @@ storage/import_files/
 app/Http/Controllers/Tenant/Premium/ImporterTXTController.php
 public/images/
 app/Filament/Imports/
+
+# Respaldos de la reparación de acentos: son datos del inquilino, no código.
+storage/tenant*/app/reparacion-acentos/
