@@ -37,3 +37,7 @@ app/Filament/Imports/
 # actividades, logotipos, respaldos. Son datos de un ayuntamiento real, no
 # código, y este repositorio es público.
 storage/tenant*/
+
+# Respaldos sueltos que no deben viajar en el repositorio.
+*.bak
+*.orig
