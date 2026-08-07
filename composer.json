@@ -1,10 +1,10 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "goderlive/uippex",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "description": "Sistema de seguimiento del Programa Anual y evaluación del desempeño municipal (PbRM).",
+    "keywords": ["pbrm", "municipal", "transparencia", "evaluacion-del-desempeno", "laravel"],
+    "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",

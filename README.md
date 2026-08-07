@@ -233,7 +233,24 @@ su cuenta:
 
 ## Licencia
 
-El código de este repositorio se publica como software libre para que cualquier
-municipio pueda instalarlo, estudiarlo y adaptarlo, con la excepción del módulo
-de carga masiva descrita arriba. El texto de la licencia se incorporará en el
-archivo `LICENSE`.
+Copyright © 2026 Germán Guillén.
+
+Este programa es software libre bajo la **GNU Affero General Public License,
+versión 3 o posterior**. El texto completo está en [`LICENSE`](LICENSE).
+
+En corto, lo que eso significa para un municipio y para quien quiera construir
+sobre esto:
+
+- **Puedes usarlo, estudiarlo, modificarlo y compartirlo**, sin pagar nada y sin
+  pedir permiso.
+- **Si lo modificas y lo ofreces como servicio a través de la red** —que es la
+  forma normal de usar este sistema—, tienes que poner las modificaciones a
+  disposición de quienes lo usan, bajo esta misma licencia. Es lo que distingue
+  a la AGPL de otras licencias libres, y está aquí a propósito: lo que se
+  construya sobre una herramienta pública debe volver a ser público.
+- **No hay garantía.** Lo dice la licencia y conviene leerlo antes de instalarlo
+  en un ayuntamiento.
+
+El módulo de carga masiva descrito arriba no forma parte de este repositorio y
+por lo tanto no está cubierto por esta licencia; se distribuye por separado bajo
+términos comerciales.

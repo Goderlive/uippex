@@ -76,10 +76,24 @@ export default function PublicLayout({ title, subtitle, breadcrumb, children }) 
                         Las constancias trimestrales emitidas por el sistema traen un
                         folio verificable en esta misma página, sin necesidad de cuenta.
                     </p>
+                    {/*
+                        La liga al código no es cortesía: la AGPL pide que a quien
+                        usa el sistema por la red se le ofrezca el código fuente.
+                    */}
                     <p>
                         Publicado con UIPPEX, plataforma de planeación municipal de código
                         abierto. &copy; {new Date().getFullYear()}{' '}
-                        {municipal_config?.official_name || 'H. Ayuntamiento'}.
+                        {municipal_config?.official_name || 'H. Ayuntamiento'}. Código
+                        fuente bajo licencia AGPL-3.0, disponible en{' '}
+                        <a
+                            href="https://github.com/Goderlive/uippex"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline hover:text-gray-700 dark:hover:text-gray-300"
+                        >
+                            github.com/Goderlive/uippex
+                        </a>
+                        .
                     </p>
                 </div>
             </footer>
