@@ -293,11 +293,17 @@ class AcentosPerdidos
         'b zon' => 'buzón',
         'reas' => 'áreas',
         'a os' => 'años',
+        'l mparas' => 'lámparas',
+        'gonz lez' => 'gonzález',
+        'l mpara' => 'lámpara',
+        'n mina' => 'nómina',
         'd as' => 'días',
+        'd az' => 'díaz',
         'nico' => 'único',
         'nica' => 'única',
         'rbol' => 'árbol',
         'rea' => 'área',
+        'd a' => 'día',
         'm s' => 'más',
     ];
 
