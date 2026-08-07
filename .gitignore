@@ -32,5 +32,8 @@ app/Http/Controllers/Tenant/Premium/ImporterTXTController.php
 public/images/
 app/Filament/Imports/
 
-# Respaldos de la reparación de acentos: son datos del inquilino, no código.
-storage/tenant*/app/reparacion-acentos/
+# Almacenamiento de los inquilinos. Lo crea stancl/tenancy en tiempo de
+# ejecución y guarda lo que sube el municipio: evidencias fotográficas de las
+# actividades, logotipos, respaldos. Son datos de un ayuntamiento real, no
+# código, y este repositorio es público.
+storage/tenant*/
