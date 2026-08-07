@@ -265,25 +265,32 @@
             line-height: 1.4;
         }
 
-        .evidence-thumb-container {
-            display: flex;
+        .evidence-badge {
+            display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 6px;
             margin-top: 8px;
-        }
-
-        .evidence-thumb {
-            width: 50px;
-            height: 50px;
-            object-fit: cover;
-            border-radius: 8px;
+            padding: 4px 10px;
             border: 1px solid var(--border);
-            cursor: pointer;
-            transition: transform 0.2s ease;
+            border-radius: 999px;
+            background: #f8fafc;
+            font-size: 0.72rem;
+            color: #475569;
         }
 
-        .evidence-thumb:hover {
-            transform: scale(1.1);
+        .evidence-check {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .evidence-kind {
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #475569;
         }
 
         .no-evidence {
@@ -431,12 +438,15 @@
                                                 <strong>Estatus:</strong> <span style="color: var(--success); font-weight: 700;">Validado</span>
                                             </div>
 
-                                            @if($report && $report->evidence_url)
-                                                <div class="evidence-thumb-container">
-                                                    <a href="{{ $report->evidence_url }}" target="_blank" title="Ver evidencia original">
-                                                        <img src="{{ $report->evidence_url }}" class="evidence-thumb" alt="Evidencia">
-                                                    </a>
-                                                    <span style="font-size: 0.7rem; color: #64748b;">Evidencia</span>
+                                            {{--
+                                                Se acredita que el soporte existe y fue validado, no se
+                                                publica. Los soportes traen nombres y firmas de personas.
+                                            --}}
+                                            @if($report && $report->evidence_kind)
+                                                <div class="evidence-badge" title="El archivo queda bajo resguardo de la dependencia">
+                                                    <span class="evidence-check">&#10003;</span>
+                                                    Soporte documental en resguardo
+                                                    <span class="evidence-kind">{{ $report->evidence_kind }}</span>
                                                 </div>
                                             @else
                                                 <div class="no-evidence">Sin archivo de evidencia</div>

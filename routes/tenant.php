@@ -68,7 +68,12 @@ Route::middleware([
             Route::get('/area/{administrativeUnit}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'showArea'])->name('activities.area.show');
             Route::post('/progreso/{activity}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'storeProgress'])->name('activities.progress.store');
             Route::post('/progreso-validar/{report}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'validateProgress'])->name('activities.progress.validate');
-            
+
+            // La evidencia se entrega aquí, con sesión y comprobación de
+            // dependencia. Antes vivía en el disco público y la servía
+            // TenantAssetsController sin pedir nada.
+            Route::get('/evidencia/{report}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'showEvidence'])->name('activities.evidence');
+
             // Phase 14.2: Descarga RAMT (Departamental)
             Route::get('/departamento/ramt-acuse/{quarter}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'downloadRamt'])->name('activities.ramt.download');
 

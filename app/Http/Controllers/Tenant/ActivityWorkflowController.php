@@ -127,9 +127,10 @@ class ActivityWorkflowController extends Controller
                 $activity->month_target = $activity->monthlySchedule ? (float)$activity->monthlySchedule->$targetCol : 0;
                 $activity->current_report = $activity->progressReports->first();
 
-                // Attach Public Asset URL if evidence exists
+                // La evidencia se sirve por una ruta con sesión, no como archivo
+                // suelto: puede traer datos personales de quien recibió el apoyo.
                 if ($activity->current_report && $activity->current_report->evidence_path) {
-                    $activity->current_report->evidence_url = tenant_asset($activity->current_report->evidence_path);
+                    $activity->current_report->evidence_url = route('activities.evidence', $activity->current_report->id);
                 }
 
                 return $activity;
@@ -183,16 +184,18 @@ class ActivityWorkflowController extends Controller
             'status' => 0, 
         ];
 
+        // Disco 'local', no 'public': todo lo que cae en el disco público lo
+        // sirve TenantAssetsController a quien conozca la ruta, sin sesión.
         if ($request->reported_value == 0 || $request->boolean('delete_evidence')) {
             if ($existing && $existing->evidence_path) {
-                Storage::disk('public')->delete($existing->evidence_path);
+                Storage::disk('local')->delete($existing->evidence_path);
             }
             $data['evidence_path'] = null;
         } else if ($request->hasFile('evidence')) {
             if ($existing && $existing->evidence_path) {
-                Storage::disk('public')->delete($existing->evidence_path);
+                Storage::disk('local')->delete($existing->evidence_path);
             }
-            $data['evidence_path'] = $request->file('evidence')->store("evidencias/{$month}", 'public');
+            $data['evidence_path'] = $request->file('evidence')->store("evidencias/{$month}", 'local');
         }
 
         MonthlyProgressReport::updateOrCreate(
@@ -204,6 +207,38 @@ class ActivityWorkflowController extends Controller
         );
 
         return redirect()->back()->with('message', 'Avance reportado correctamente para validación.');
+    }
+
+    /**
+     * Entrega el archivo de evidencia de un reporte.
+     *
+     * Existe para que la evidencia deje de vivir en el disco público, donde
+     * `TenantAssetsController` la servía a cualquiera que conociera la ruta.
+     * Aquí se exige sesión y se comprueba la dependencia: el enlace ve las de
+     * la suya, Planeación ve todas.
+     */
+    public function showEvidence(MonthlyProgressReport $report)
+    {
+        $user = Auth::user();
+
+        if (! $report->evidence_path) {
+            abort(404, 'Este reporte no tiene archivo de evidencia.');
+        }
+
+        if (! $user->hasAnyRole(['Super-Admin', 'PMD-Planeación'])) {
+            $userDept = $user->getCurrentDepartment();
+            $reportDept = $report->substantiveActivity?->administrativeUnit?->department_id;
+
+            if (! $userDept || (int) $userDept->id !== (int) $reportDept) {
+                abort(403, 'Esta evidencia pertenece a otra dependencia.');
+            }
+        }
+
+        if (! Storage::disk('local')->exists($report->evidence_path)) {
+            abort(404, 'El archivo de evidencia ya no está en el almacenamiento.');
+        }
+
+        return Storage::disk('local')->response($report->evidence_path);
     }
 
     /**
@@ -420,8 +455,17 @@ class ActivityWorkflowController extends Controller
 
                 foreach ($activity->progressReports as $report) {
                     $actRep += (float) $report->reported_value;
+
+                    // La constancia acredita que el soporte documental existe y
+                    // fue validado; no lo publica. Los soportes traen nombres,
+                    // firmas y domicilios de personas que no pidieron salir en
+                    // una página abierta. Quien necesite el documento lo pide
+                    // por transparencia, donde el testado sí está reglado.
                     if ($report->evidence_path) {
-                        $report->evidence_url = tenant_asset($report->evidence_path);
+                        $report->setAttribute(
+                            'evidence_kind',
+                            mb_strtoupper(pathinfo($report->evidence_path, PATHINFO_EXTENSION))
+                        );
                     }
                 }
 
