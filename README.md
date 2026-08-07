@@ -8,6 +8,7 @@ Está en operación en el municipio de **Calimaya, Estado de México**, con 29
 dependencias, 544 actividades y más de 3,200 reportes de avance validados en el
 ejercicio 2026.
 
+- **Sitio del proyecto:** <https://uippex.com>
 - **Consulta pública, sin cuenta:** <https://calimaya.uippex.com/transparencia>
 - **Verificación de una constancia por folio:**
   <https://calimaya.uippex.com/auditar/ramt/8ba0fbdb-d12f-42e4-8764-a8c0fcfc6a22>
@@ -197,16 +198,34 @@ El municipio queda en `https://calimaya.uippex.com`, con su consulta pública en
 
 ---
 
-## Lo que este repositorio no incluye
+## Dónde está la raya entre lo publicado y lo comercial
 
-El módulo de **carga masiva desde archivo TXT**, que toma el layout del programa
-anual tal como lo entrega el sistema estatal y da de alta las actividades y sus
-metas en una sola operación, no forma parte de este repositorio. Es el
-componente comercial del proyecto y está excluido del código publicado.
+El sistema completo que opera un municipio está en este repositorio. Hay una
+excepción, y conviene decirla de frente en lugar de que se descubra leyendo el
+código.
 
-Todo lo demás —la captura, la validación, las constancias, las reconducciones,
-la consulta pública y los reportes— funciona sin él. Las actividades se dan de
-alta desde la interfaz de administración del programa anual.
+**El módulo de carga masiva desde archivo TXT no está aquí.** Toma el layout del
+programa anual tal como lo entrega el sistema estatal y da de alta todas las
+actividades con sus metas trimestrales en una sola operación, en lugar de
+capturarlas una por una. Es el componente comercial del proyecto y se distribuye
+por separado.
+
+**Su ausencia no rompe nada.** El repositorio está construido para funcionar sin
+él, no para funcionar a medias:
+
+- `routes/tenant.php` y `bootstrap/app.php` cargan las rutas del módulo dentro
+  de un `file_exists`.
+- `HandleInertiaRequests` decide con `class_exists` si el botón de importación
+  siquiera aparece en la interfaz.
+
+Una instalación limpia arranca, migra y opera. Simplemente no muestra esa
+opción. Las actividades se dan de alta desde la interfaz de administración del
+programa anual, y la captura, la validación, las constancias, las
+reconducciones, la consulta pública y los reportes son idénticos con módulo o
+sin él.
+
+Si te sirve tener la carga masiva, o quieres acompañamiento para poner el
+sistema en marcha en tu municipio, está en <https://uippex.com>.
 
 ---
 

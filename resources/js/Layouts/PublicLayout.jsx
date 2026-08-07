@@ -77,14 +77,18 @@ export default function PublicLayout({ title, subtitle, breadcrumb, children }) 
                         folio verificable en esta misma página, sin necesidad de cuenta.
                     </p>
                     {/*
-                        La liga al código no es cortesía: la AGPL pide que a quien
-                        usa el sistema por la red se le ofrezca el código fuente.
+                        La liga al código se queda aquí, no sólo en uippex.com: la
+                        AGPL pide que a quien usa el sistema por la red se le
+                        ofrezca el código fuente donde lo está usando. Mandarlo a
+                        buscarlo a otro dominio no cumple con eso.
+
+                        Lo que sí se movió al sitio central es la explicación de
+                        qué es UIPPEX, que aquí sólo estorbaba.
                     */}
                     <p>
-                        Publicado con UIPPEX, plataforma de planeación municipal de código
-                        abierto. &copy; {new Date().getFullYear()}{' '}
+                        Publicado con UIPPEX. &copy; {new Date().getFullYear()}{' '}
                         {municipal_config?.official_name || 'H. Ayuntamiento'}. Código
-                        fuente bajo licencia AGPL-3.0, disponible en{' '}
+                        fuente bajo licencia AGPL-3.0 en{' '}
                         <a
                             href="https://github.com/Goderlive/uippex"
                             target="_blank"
@@ -92,6 +96,15 @@ export default function PublicLayout({ title, subtitle, breadcrumb, children }) 
                             className="underline hover:text-gray-700 dark:hover:text-gray-300"
                         >
                             github.com/Goderlive/uippex
+                        </a>
+                        . Más información en{' '}
+                        <a
+                            href="https://uippex.com"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline hover:text-gray-700 dark:hover:text-gray-300"
+                        >
+                            uippex.com
                         </a>
                         .
                     </p>

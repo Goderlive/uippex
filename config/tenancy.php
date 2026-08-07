@@ -16,7 +16,14 @@ return [
      *
      * Only relevant if you're using the domain or subdomain identification middleware.
      */
+    /*
+     * Un dominio que no está en esta lista se resuelve como inquilino. Si el
+     * dominio raíz falta, stancl busca un municipio llamado «uippex.com», no lo
+     * encuentra y devuelve un 500 en la puerta de entrada del sitio.
+     */
     'central_domains' => [
+        env('CENTRAL_DOMAIN', 'uippex.com'),
+        'www.' . env('CENTRAL_DOMAIN', 'uippex.com'),
         '127.0.0.1',
         'localhost',
     ],
