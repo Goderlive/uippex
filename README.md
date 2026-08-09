@@ -252,7 +252,7 @@ su cuenta:
 
 ## Licencia
 
-Copyright © 2026 Germán Guillén.
+Copyright © 2026.
 
 Este programa es software libre bajo la **GNU Affero General Public License,
 versión 3 o posterior**. El texto completo está en [`LICENSE`](LICENSE).

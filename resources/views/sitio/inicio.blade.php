@@ -496,7 +496,7 @@
     <div class="contenedor">
         <p>
             UIPPEX &mdash; Sistema de seguimiento del Programa Anual y evaluación
-            del desempeño municipal. &copy; {{ date('Y') }} Germán Guillén.
+            del desempeño municipal. &copy; {{ date('Y') }}.
         </p>
         <p>
             Software libre bajo licencia
