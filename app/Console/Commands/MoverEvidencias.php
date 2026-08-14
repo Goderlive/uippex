@@ -258,7 +258,7 @@ class MoverEvidencias extends Command
             $hacia = "{$destino}/{$rel}";
             $carpeta = dirname($hacia);
 
-            if (! is_dir($carpeta) && ! mkdir($carpeta, 0755, true) && ! is_dir($carpeta)) {
+            if (! $this->crearCarpeta($carpeta)) {
                 break;
             }
 
@@ -274,6 +274,56 @@ class MoverEvidencias extends Command
         $this->newLine();
 
         return $movidos;
+    }
+
+    /**
+     * Crea una carpeta heredando dueño y grupo de la que ya existía arriba.
+     *
+     * El comando se corre como root, y `mkdir` deja las carpetas nuevas de
+     * root: el servidor web es otro usuario y no podría escribir dentro. Una
+     * evidencia nueva del mes que estrena carpeta fallaría al guardarse, y no
+     * al moverse, así que el error aparecería días después y lejos de aquí.
+     */
+    private function crearCarpeta(string $carpeta): bool
+    {
+        if (is_dir($carpeta)) {
+            return true;
+        }
+
+        // El ancestro más cercano que sí existe es el que dice de quién debe
+        // ser todo lo que se cuelgue de él.
+        $ancestro = $carpeta;
+        $nuevas = [];
+
+        while (! is_dir($ancestro)) {
+            $nuevas[] = $ancestro;
+            $padre = dirname($ancestro);
+
+            if ($padre === $ancestro) {
+                return false;
+            }
+
+            $ancestro = $padre;
+        }
+
+        if (! mkdir($carpeta, 0755, true) && ! is_dir($carpeta)) {
+            return false;
+        }
+
+        $dueno = fileowner($ancestro);
+        $grupo = filegroup($ancestro);
+
+        foreach ($nuevas as $ruta) {
+            if ($dueno !== false) {
+                @chown($ruta, $dueno);
+            }
+
+            if ($grupo !== false) {
+                @chgrp($ruta, $grupo);
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -307,11 +357,7 @@ class MoverEvidencias extends Command
     private function deshacer(string $origen, string $destino, array $movidos): void
     {
         foreach ($movidos as $rel) {
-            $carpeta = dirname("{$origen}/{$rel}");
-
-            if (! is_dir($carpeta)) {
-                mkdir($carpeta, 0755, true);
-            }
+            $this->crearCarpeta(dirname("{$origen}/{$rel}"));
 
             @rename("{$destino}/{$rel}", "{$origen}/{$rel}");
         }
