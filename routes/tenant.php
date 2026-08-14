@@ -48,6 +48,14 @@ Route::middleware([
     // Public Auditor Verification Route (Phase 17-A)
     Route::get('/auditar/ramt/{folio}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'verifyRamt'])->name('activities.ramt.verify');
 
+    // La evidencia que ampara la constancia se ve en la página del folio. Sale
+    // del disco privado y sólo por aquí: la ruta comprueba que el reporte sea
+    // de la dependencia y del trimestre de ese folio. Con throttle porque es
+    // abierta y sirve archivos.
+    Route::get('/auditar/ramt/{folio}/evidencia/{report}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'verifyRamtEvidence'])
+        ->middleware('throttle:120,1')
+        ->name('activities.ramt.verify.evidence');
+
     Route::middleware('auth')->group(function () {
         Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');

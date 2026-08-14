@@ -456,16 +456,30 @@ class ActivityWorkflowController extends Controller
                 foreach ($activity->progressReports as $report) {
                     $actRep += (float) $report->reported_value;
 
-                    // La constancia acredita que el soporte documental existe y
-                    // fue validado; no lo publica. Los soportes traen nombres,
-                    // firmas y domicilios de personas que no pidieron salir en
-                    // una página abierta. Quien necesite el documento lo pide
-                    // por transparencia, donde el testado sí está reglado.
+                    // La constancia vuelve a mostrar el soporte documental: el
+                    // auditor que trae el folio necesita ver la evidencia, no
+                    // sólo que se le diga que existe.
+                    //
+                    // El archivo sigue en el disco privado. No se regresa al
+                    // disco público, porque ahí lo sirve TenantAssetsController
+                    // a quien adivine la ruta, sin folio y sin nada más. Se
+                    // entrega por una ruta atada a este folio, que comprueba
+                    // que el reporte pertenezca a esta dependencia y a este
+                    // trimestre: se publica lo que la constancia ampara, no el
+                    // acervo completo de la dependencia.
                     if ($report->evidence_path) {
-                        $report->setAttribute(
-                            'evidence_kind',
-                            mb_strtoupper(pathinfo($report->evidence_path, PATHINFO_EXTENSION))
-                        );
+                        $extension = mb_strtolower(pathinfo($report->evidence_path, PATHINFO_EXTENSION));
+
+                        $report->setAttribute('evidence_kind', mb_strtoupper($extension));
+                        $report->setAttribute('evidence_is_image', in_array(
+                            $extension,
+                            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp'],
+                            true
+                        ));
+                        $report->setAttribute('evidence_url', route('activities.ramt.verify.evidence', [
+                            'folio' => $certificate->certificate_folio,
+                            'report' => $report->id,
+                        ]));
                     }
                 }
 
@@ -492,6 +506,53 @@ class ActivityWorkflowController extends Controller
             'monthsArr' => $monthsArr,
             'monthNames' => $monthNames,
         ]);
+    }
+
+    /**
+     * Entrega la evidencia que ampara una constancia, para la página del folio.
+     *
+     * Es pública, como la constancia misma, pero no es el disco público: el
+     * archivo vive en el disco privado y sólo sale por aquí, atado al folio que
+     * lo ampara. Se comprueba que el reporte sea de la dependencia del
+     * certificado, del trimestre del certificado y que esté validado. Así el
+     * folio abre las evidencias de ese trimestre y nada más; sin folio no se
+     * abre ninguna, y una ruta adivinada tampoco sirve porque ya no hay ruta
+     * que sirva el archivo por sí sola.
+     */
+    public function verifyRamtEvidence(string $folio, MonthlyProgressReport $report)
+    {
+        $certificate = RamtCertificate::where('certificate_folio', $folio)->first();
+
+        if (! $certificate) {
+            abort(404, 'El folio de constancia RAMT especificado no existe o es inválido.');
+        }
+
+        if (! $report->evidence_path) {
+            abort(404, 'Este reporte no tiene archivo de evidencia.');
+        }
+
+        // Sólo lo que la constancia ampara: mismo trimestre, misma dependencia
+        // y validado. Un reporte de otra dependencia no se abre aunque el folio
+        // sea legítimo.
+        $quartersMap = [1 => [1, 2, 3], 2 => [4, 5, 6], 3 => [7, 8, 9], 4 => [10, 11, 12]];
+        $monthsArr = $quartersMap[$certificate->quarter] ?? [];
+
+        $reportDepartmentId = $report->substantiveActivity?->administrativeUnit?->department_id;
+
+        $amparada = (int) $report->status === 1
+            && in_array((int) $report->month, $monthsArr, true)
+            && $reportDepartmentId !== null
+            && (int) $reportDepartmentId === (int) $certificate->department_id;
+
+        if (! $amparada) {
+            abort(404, 'Esta evidencia no corresponde a la constancia consultada.');
+        }
+
+        if (! Storage::disk('local')->exists($report->evidence_path)) {
+            abort(404, 'El archivo de evidencia ya no está en el almacenamiento.');
+        }
+
+        return Storage::disk('local')->response($report->evidence_path);
     }
 
     /**

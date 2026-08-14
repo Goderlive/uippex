@@ -265,6 +265,32 @@
             line-height: 1.4;
         }
 
+        .evidence-thumb-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .evidence-thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .evidence-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .evidence-label {
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
         .evidence-badge {
             display: inline-flex;
             align-items: center;
@@ -276,6 +302,11 @@
             background: #f8fafc;
             font-size: 0.72rem;
             color: #475569;
+            text-decoration: none;
+        }
+
+        .evidence-badge:hover {
+            background: #eef2f7;
         }
 
         .evidence-check {
@@ -439,15 +470,23 @@
                                             </div>
 
                                             {{--
-                                                Se acredita que el soporte existe y fue validado, no se
-                                                publica. Los soportes traen nombres y firmas de personas.
+                                                El soporte se muestra aquí: quien trae el folio tiene que
+                                                poder verlo. Sale del disco privado por una ruta atada a
+                                                este folio, no como archivo suelto.
                                             --}}
-                                            @if($report && $report->evidence_kind)
-                                                <div class="evidence-badge" title="El archivo queda bajo resguardo de la dependencia">
-                                                    <span class="evidence-check">&#10003;</span>
-                                                    Soporte documental en resguardo
-                                                    <span class="evidence-kind">{{ $report->evidence_kind }}</span>
+                                            @if($report && $report->evidence_url && $report->evidence_is_image)
+                                                <div class="evidence-thumb-container">
+                                                    <a href="{{ $report->evidence_url }}" target="_blank" rel="noopener" title="Ver evidencia original">
+                                                        <img src="{{ $report->evidence_url }}" class="evidence-thumb" alt="Evidencia de {{ $monthNames[$m] }}" loading="lazy">
+                                                    </a>
+                                                    <span class="evidence-label">Evidencia</span>
                                                 </div>
+                                            @elseif($report && $report->evidence_url)
+                                                <a href="{{ $report->evidence_url }}" target="_blank" rel="noopener" class="evidence-badge" title="Abrir el soporte documental">
+                                                    <span class="evidence-check">&#10003;</span>
+                                                    Ver soporte documental
+                                                    <span class="evidence-kind">{{ $report->evidence_kind }}</span>
+                                                </a>
                                             @else
                                                 <div class="no-evidence">Sin archivo de evidencia</div>
                                             @endif
