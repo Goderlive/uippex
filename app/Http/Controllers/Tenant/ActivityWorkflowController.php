@@ -127,8 +127,8 @@ class ActivityWorkflowController extends Controller
                 $activity->month_target = $activity->monthlySchedule ? (float)$activity->monthlySchedule->$targetCol : 0;
                 $activity->current_report = $activity->progressReports->first();
 
-                // La evidencia se sirve por una ruta con sesión, no como archivo
-                // suelto: puede traer datos personales de quien recibió el apoyo.
+                // Dentro del panel la evidencia se pide por la ruta con sesión,
+                // que comprueba la dependencia antes de entregarla.
                 if ($activity->current_report && $activity->current_report->evidence_path) {
                     $activity->current_report->evidence_url = route('activities.evidence', $activity->current_report->id);
                 }
@@ -184,18 +184,19 @@ class ActivityWorkflowController extends Controller
             'status' => 0, 
         ];
 
-        // Disco 'local', no 'public': todo lo que cae en el disco público lo
-        // sirve TenantAssetsController a quien conozca la ruta, sin sesión.
+        // Disco 'public': la evidencia se publica con el folio, así que tiene
+        // que alcanzarla TenantAssetsController sin sesión. La validación de
+        // arriba sólo deja pasar imágenes y la dependencia responde por ellas.
         if ($request->reported_value == 0 || $request->boolean('delete_evidence')) {
             if ($existing && $existing->evidence_path) {
-                Storage::disk('local')->delete($existing->evidence_path);
+                Storage::disk('public')->delete($existing->evidence_path);
             }
             $data['evidence_path'] = null;
         } else if ($request->hasFile('evidence')) {
             if ($existing && $existing->evidence_path) {
-                Storage::disk('local')->delete($existing->evidence_path);
+                Storage::disk('public')->delete($existing->evidence_path);
             }
-            $data['evidence_path'] = $request->file('evidence')->store("evidencias/{$month}", 'local');
+            $data['evidence_path'] = $request->file('evidence')->store("evidencias/{$month}", 'public');
         }
 
         MonthlyProgressReport::updateOrCreate(
@@ -212,10 +213,11 @@ class ActivityWorkflowController extends Controller
     /**
      * Entrega el archivo de evidencia de un reporte.
      *
-     * Existe para que la evidencia deje de vivir en el disco público, donde
-     * `TenantAssetsController` la servía a cualquiera que conociera la ruta.
-     * Aquí se exige sesión y se comprueba la dependencia: el enlace ve las de
-     * la suya, Planeación ve todas.
+     * El panel interno pide las evidencias por aquí, con sesión y comprobación
+     * de dependencia: el enlace ve las de la suya, Planeación ve todas. No es
+     * la única puerta —el archivo vive en el disco público y la constancia por
+     * folio lo publica—, pero es la que el panel usa y la que queda lista si el
+     * municipio vuelve a cerrar el acceso.
      */
     public function showEvidence(MonthlyProgressReport $report)
     {
@@ -234,11 +236,11 @@ class ActivityWorkflowController extends Controller
             }
         }
 
-        if (! Storage::disk('local')->exists($report->evidence_path)) {
+        if (! Storage::disk('public')->exists($report->evidence_path)) {
             abort(404, 'El archivo de evidencia ya no está en el almacenamiento.');
         }
 
-        return Storage::disk('local')->response($report->evidence_path);
+        return Storage::disk('public')->response($report->evidence_path);
     }
 
     /**
@@ -456,16 +458,13 @@ class ActivityWorkflowController extends Controller
                 foreach ($activity->progressReports as $report) {
                     $actRep += (float) $report->reported_value;
 
-                    // La constancia acredita que el soporte documental existe y
-                    // fue validado; no lo publica. Los soportes traen nombres,
-                    // firmas y domicilios de personas que no pidieron salir en
-                    // una página abierta. Quien necesite el documento lo pide
-                    // por transparencia, donde el testado sí está reglado.
+                    // La constancia publica el soporte documental: es página
+                    // abierta, así que la liga la sirve TenantAssetsController
+                    // sin sesión. El municipio decidió asumirlo y respondió
+                    // limitando la carga a imágenes y depurando las que traían
+                    // datos personales.
                     if ($report->evidence_path) {
-                        $report->setAttribute(
-                            'evidence_kind',
-                            mb_strtoupper(pathinfo($report->evidence_path, PATHINFO_EXTENSION))
-                        );
+                        $report->evidence_url = tenant_asset($report->evidence_path);
                     }
                 }
 

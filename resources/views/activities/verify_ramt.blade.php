@@ -265,32 +265,25 @@
             line-height: 1.4;
         }
 
-        .evidence-badge {
-            display: inline-flex;
+        .evidence-thumb-container {
+            display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 10px;
             margin-top: 8px;
-            padding: 4px 10px;
+        }
+
+        .evidence-thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            border-radius: 999px;
-            background: #f8fafc;
-            font-size: 0.72rem;
-            color: #475569;
+            cursor: pointer;
+            transition: transform 0.2s ease;
         }
 
-        .evidence-check {
-            color: var(--success);
-            font-weight: 700;
-        }
-
-        .evidence-kind {
-            padding: 1px 6px;
-            border-radius: 4px;
-            background: #e2e8f0;
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            color: #475569;
+        .evidence-thumb:hover {
+            transform: scale(1.1);
         }
 
         .no-evidence {
@@ -439,14 +432,17 @@
                                             </div>
 
                                             {{--
-                                                Se acredita que el soporte existe y fue validado, no se
-                                                publica. Los soportes traen nombres y firmas de personas.
+                                                La evidencia se publica junto con el folio: el municipio
+                                                resolvió que la constancia se sostiene mostrando el
+                                                soporte. Sólo se aceptan imágenes y la dependencia
+                                                responde por lo que sube.
                                             --}}
-                                            @if($report && $report->evidence_kind)
-                                                <div class="evidence-badge" title="El archivo queda bajo resguardo de la dependencia">
-                                                    <span class="evidence-check">&#10003;</span>
-                                                    Soporte documental en resguardo
-                                                    <span class="evidence-kind">{{ $report->evidence_kind }}</span>
+                                            @if($report && $report->evidence_url)
+                                                <div class="evidence-thumb-container">
+                                                    <a href="{{ $report->evidence_url }}" target="_blank" title="Ver evidencia original">
+                                                        <img src="{{ $report->evidence_url }}" class="evidence-thumb" alt="Evidencia">
+                                                    </a>
+                                                    <span style="font-size: 0.7rem; color: #64748b;">Evidencia</span>
                                                 </div>
                                             @else
                                                 <div class="no-evidence">Sin archivo de evidencia</div>

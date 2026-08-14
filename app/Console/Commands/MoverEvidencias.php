@@ -10,35 +10,52 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Saca las evidencias del disco público.
+ * Mueve las evidencias entre el disco público y el privado de un inquilino.
  *
- * Se guardaban en `storage/tenant<id>/app/public/evidencias/`, que es la raíz
- * que `TenantAssetsController` de stancl sirve por `/tenancy/assets/...` sin
- * pedir sesión: bastaba conocer la ruta del archivo para abrirlo. Este comando
- * las pasa a `storage/tenant<id>/app/evidencias/`, fuera de esa raíz, donde sólo
- * las alcanza la ruta autenticada.
+ * Son las dos caras de la misma mudanza:
  *
- * `evidence_path` no cambia. Lo que cambia es el disco desde el que se lee, así
- * que no hay nada que migrar en la base de datos.
+ * - `--destino=privado` las saca de `storage/tenant<id>/app/public/evidencias/`,
+ *   que es la raíz que `TenantAssetsController` de stancl sirve por
+ *   `/tenancy/assets/...` sin pedir sesión, y las deja en
+ *   `storage/tenant<id>/app/evidencias/`, donde sólo las alcanza la ruta
+ *   autenticada. Mueve todo lo que encuentra, tenga reporte o no: un archivo sin
+ *   fila en la base sigue estando igual de expuesto.
+ *
+ * - `--destino=publico` las devuelve al disco público, para que la constancia
+ *   por folio pueda mostrarlas. Aquí sí distingue: sólo mueve las rutas que
+ *   algún reporte referencia. Publicar un archivo que ninguna pantalla enseña no
+ *   le sirve a nadie y sí lo deja descargable, así que los huérfanos se quedan
+ *   en el disco privado.
+ *
+ * `evidence_path` no cambia en ninguna dirección. Lo que cambia es el disco
+ * desde el que se lee, así que no hay nada que migrar en la base de datos.
  *
  * Simula por omisión. Mueve archivo por archivo con `rename`, que dentro del
  * mismo sistema de archivos es instantáneo y no necesita espacio extra, y si la
  * verificación posterior falla, devuelve todo a su lugar.
  */
-class PrivatizarEvidencias extends Command
+class MoverEvidencias extends Command
 {
-    protected $signature = 'evidencias:privatizar
+    protected $signature = 'evidencias:mover
         {--tenant= : Identificador del inquilino (obligatorio)}
+        {--destino= : publico o privado (obligatorio)}
         {--aplicar : Mueve los archivos; sin esta bandera sólo simula}';
 
-    protected $description = 'Mueve las evidencias del disco público al privado, fuera del alcance de /tenancy/assets';
+    protected $description = 'Mueve las evidencias de un inquilino entre el disco público y el privado';
 
     public function handle(): int
     {
         $tenantId = (string) $this->option('tenant');
+        $destino = (string) $this->option('destino');
 
         if ($tenantId === '') {
             $this->error('Falta --tenant. Este comando toca el almacenamiento de un inquilino concreto.');
+
+            return self::FAILURE;
+        }
+
+        if (! in_array($destino, ['publico', 'privado'], true)) {
+            $this->error('Falta --destino. Tiene que ser "publico" o "privado".');
 
             return self::FAILURE;
         }
@@ -53,8 +70,14 @@ class PrivatizarEvidencias extends Command
 
         tenancy()->initialize($tenant);
 
-        $origen = storage_path('app/public/evidencias');
-        $destino = storage_path('app/evidencias');
+        $publico = storage_path('app/public/evidencias');
+        $privado = storage_path('app/evidencias');
+
+        $aPublico = $destino === 'publico';
+
+        $rutaOrigen = $aPublico ? $privado : $publico;
+        $rutaDestino = $aPublico ? $publico : $privado;
+        $discoDestino = $aPublico ? 'public' : 'local';
 
         $registrados = DB::table('monthly_progress_reports')
             ->whereNotNull('evidence_path')
@@ -62,12 +85,12 @@ class PrivatizarEvidencias extends Command
             ->unique()
             ->values();
 
-        $archivos = $this->archivosBajo($origen);
+        $enOrigen = $this->archivosBajo($rutaOrigen);
 
-        $this->info("Inquilino [{$tenantId}]");
-        $this->dato('origen', $origen);
-        $this->dato('destino', $destino);
-        $this->dato('archivos en el disco público', count($archivos));
+        $this->info("Inquilino [{$tenantId}] \u{2192} disco " . ($aPublico ? 'público' : 'privado'));
+        $this->dato('origen', $rutaOrigen);
+        $this->dato('destino', $rutaDestino);
+        $this->dato('archivos en el origen', count($enOrigen));
         $this->dato('rutas registradas en la base', $registrados->count());
 
         // Una ruta registrada cuyo archivo ya no existe no impide la mudanza,
@@ -80,14 +103,21 @@ class PrivatizarEvidencias extends Command
         // haya causado la mudanza, y no debe abortarla.
         $exigibles = [];
 
+        // Las registradas que todavía están en el origen: lo que hay que mover
+        // cuando el destino es el disco público.
+        $registradasEnOrigen = [];
+
         foreach ($registrados as $ruta) {
-            if (is_file("{$origen}/" . $this->sinPrefijo($ruta))) {
+            $rel = $this->sinPrefijo($ruta);
+
+            if (is_file("{$rutaOrigen}/{$rel}")) {
                 $exigibles[] = $ruta;
+                $registradasEnOrigen[] = $rel;
 
                 continue;
             }
 
-            if (is_file("{$destino}/" . $this->sinPrefijo($ruta))) {
+            if (is_file("{$rutaDestino}/{$rel}")) {
                 $yaMovidos++;
                 $exigibles[] = $ruta;
 
@@ -108,21 +138,30 @@ class PrivatizarEvidencias extends Command
             }
         }
 
-        // Archivos sin registro en la base. Se mueven igual: siguen siendo
-        // documentos del municipio expuestos por la misma puerta.
-        $conocidos = $registrados->map(fn ($r) => $this->sinPrefijo($r))->flip();
-        $huerfanos = array_filter($archivos, fn (string $rel) => ! $conocidos->has($rel));
+        // Archivos sin registro en la base. Hacia el disco privado se mueven
+        // igual: siguen siendo documentos del municipio expuestos por la misma
+        // puerta. Hacia el público se quedan: nadie los enseña, publicarlos sólo
+        // los deja descargables.
+        $conocidos = collect($registrados)->map(fn ($r) => $this->sinPrefijo($r))->flip();
+        $huerfanos = array_values(array_filter($enOrigen, fn (string $rel) => ! $conocidos->has($rel)));
 
         if ($huerfanos !== []) {
-            $this->dato('archivos sin reporte asociado', count($huerfanos));
+            $this->dato(
+                'archivos sin reporte asociado',
+                count($huerfanos) . ($aPublico ? ' (se quedan en el disco privado)' : '')
+            );
         }
+
+        $archivos = $aPublico ? $registradasEnOrigen : $enOrigen;
 
         if ($archivos === []) {
             $this->newLine();
-            $this->info('No queda nada en el disco público. Nada que hacer.');
+            $this->info('No hay nada que mover.');
 
             return self::SUCCESS;
         }
+
+        $this->dato('archivos por mover', count($archivos));
 
         if (! $this->option('aplicar')) {
             $this->newLine();
@@ -131,28 +170,32 @@ class PrivatizarEvidencias extends Command
             return self::SUCCESS;
         }
 
-        $movidos = $this->mover($origen, $destino, $archivos);
+        $movidos = $this->mover($rutaOrigen, $rutaDestino, $archivos);
 
         if (count($movidos) !== count($archivos)) {
             $this->error('Falló la mudanza de ' . (count($archivos) - count($movidos)) . ' archivos. Regresando todo a su lugar.');
-            $this->deshacer($origen, $destino, $movidos);
+            $this->deshacer($rutaOrigen, $rutaDestino, $movidos);
 
             return self::FAILURE;
         }
 
-        $faltantes = $this->verificar($destino, $exigibles);
+        $faltantes = $this->verificar($rutaDestino, $discoDestino, $exigibles);
 
         if ($faltantes !== []) {
             $this->error('Tras mover, ' . count($faltantes) . ' rutas de la base no aparecen en el destino. Regresando todo a su lugar.');
-            $this->deshacer($origen, $destino, $movidos);
+            $this->deshacer($rutaOrigen, $rutaDestino, $movidos);
 
             return self::FAILURE;
         }
 
-        $this->limpiarDirectoriosVacios($origen);
+        // Sólo cuando el origen queda vacío. Con destino público los huérfanos
+        // se quedan ahí, y su carpeta tiene que seguir existiendo.
+        if ($huerfanos === []) {
+            $this->limpiarDirectoriosVacios($rutaOrigen);
+        }
 
         $this->newLine();
-        $this->info('Movidos ' . count($movidos) . ' archivos. El disco público ya no sirve evidencias.');
+        $this->info('Movidos ' . count($movidos) . ' archivos al disco ' . ($aPublico ? 'público' : 'privado') . '.');
 
         return self::SUCCESS;
     }
@@ -235,13 +278,13 @@ class PrivatizarEvidencias extends Command
 
     /**
      * Cada ruta que tenía archivo antes de mover debe tenerlo después, y el
-     * disco privado debe encontrarla con el `evidence_path` tal cual está en la
-     * base — que es como la va a pedir la ruta autenticada.
+     * disco de destino debe encontrarla con el `evidence_path` tal cual está en
+     * la base — que es como la va a pedir la aplicación.
      *
      * @param  list<string>  $exigibles
      * @return list<string>
      */
-    private function verificar(string $destino, array $exigibles): array
+    private function verificar(string $destino, string $disco, array $exigibles): array
     {
         $faltantes = [];
 
@@ -252,7 +295,7 @@ class PrivatizarEvidencias extends Command
                 continue;
             }
 
-            if (! Storage::disk('local')->exists($ruta)) {
+            if (! Storage::disk($disco)->exists($ruta)) {
                 $faltantes[] = $ruta;
             }
         }
@@ -273,7 +316,7 @@ class PrivatizarEvidencias extends Command
             @rename("{$destino}/{$rel}", "{$origen}/{$rel}");
         }
 
-        $this->warn('Los archivos volvieron al disco público. Nada quedó a medias.');
+        $this->warn('Los archivos volvieron a su disco de origen. Nada quedó a medias.');
     }
 
     private function limpiarDirectoriosVacios(string $raiz): void

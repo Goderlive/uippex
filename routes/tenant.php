@@ -69,9 +69,9 @@ Route::middleware([
             Route::post('/progreso/{activity}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'storeProgress'])->name('activities.progress.store');
             Route::post('/progreso-validar/{report}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'validateProgress'])->name('activities.progress.validate');
 
-            // La evidencia se entrega aquí, con sesión y comprobación de
-            // dependencia. Antes vivía en el disco público y la servía
-            // TenantAssetsController sin pedir nada.
+            // La evidencia del panel se entrega aquí, con sesión y comprobación
+            // de dependencia. La constancia pública por folio la publica aparte,
+            // por tenant_asset().
             Route::get('/evidencia/{report}', [App\Http\Controllers\Tenant\ActivityWorkflowController::class, 'showEvidence'])->name('activities.evidence');
 
             // Phase 14.2: Descarga RAMT (Departamental)
