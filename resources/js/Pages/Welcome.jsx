@@ -36,20 +36,12 @@ export default function Welcome({ auth }) {
                                 Panel de Control
                             </Link>
                         ) : (
-                            <>
-                                <Link
-                                    href={route('login')}
-                                    className="text-sm font-medium text-slate-400 transition hover:text-white underline-offset-4 hover:underline"
-                                >
-                                    Entrar
-                                </Link>
-                                <Link
-                                    href={route('register')}
-                                    className="text-sm font-medium text-slate-400 transition hover:text-white underline-offset-4 hover:underline"
-                                >
-                                    Registro
-                                </Link>
-                            </>
+                            <Link
+                                href={route('login')}
+                                className="text-sm font-medium text-slate-400 transition hover:text-white underline-offset-4 hover:underline"
+                            >
+                                Entrar
+                            </Link>
                         )}
                     </nav>
 
@@ -112,12 +104,6 @@ export default function Welcome({ auth }) {
                                     style={{ backgroundColor: primaryColor }}
                                 >
                                     Iniciar Sesión
-                                </Link>
-                                <Link
-                                    href={route('register')}
-                                    className="group flex h-14 w-full min-w-[200px] items-center justify-center rounded-xl bg-slate-900 px-8 ring-1 ring-white/10 transition-all hover:bg-slate-800 active:scale-[0.98] text-white font-semibold"
-                                >
-                                    Explorar Registro
                                 </Link>
                             </div>
                         )}

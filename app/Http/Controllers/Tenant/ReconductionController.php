@@ -12,6 +12,7 @@ use App\Models\ReconductionItem;
 use App\Models\SubstantiveActivity;
 use App\Models\ActivityMonthlySchedule;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Validation\Rule;
 
 class ReconductionController extends Controller
 {
@@ -63,7 +64,7 @@ class ReconductionController extends Controller
 
         if ($areaId) {
             // Validar que el área seleccionada pertenezca a la misma dependencia (department) del usuario enlace
-            $userDeptId = clone $user->getCurrentDepartment()?->id;
+            $userDeptId = $user->getCurrentDepartment()?->id;
             $exists = \App\Models\AdministrativeUnit::where('department_id', $userDeptId)
                 ->where('id', $areaId)
                 ->exists();
@@ -72,7 +73,7 @@ class ReconductionController extends Controller
             }
         } else {
             // Si no se envía id (por ejemplo si solo hay 1), tomamos la primera
-            $userDeptId = clone $user->getCurrentDepartment()?->id;
+            $userDeptId = $user->getCurrentDepartment()?->id;
             $areaId = \App\Models\AdministrativeUnit::where('department_id', $userDeptId)->value('id');
         }
 
@@ -103,13 +104,8 @@ class ReconductionController extends Controller
      */
     public function edit(ProgrammaticReconduction $reconduction)
     {
-        $user = Auth::user();
-        $isAdmin = $user->hasAnyRole(['Super-Admin', 'PMD-Planeación']);
-
-        // Seguridad
-        if (!$isAdmin && $reconduction->requested_by !== $user->id) {
-            abort(403, 'Aceso denegado al dictamen.');
-        }
+        $this->autorizar($reconduction);
+        $isAdmin = Auth::user()->hasAnyRole(['Super-Admin', 'PMD-Planeación']);
 
         $reconduction->load(['items.activity', 'administrativeUnit']);
 
@@ -167,36 +163,14 @@ class ReconductionController extends Controller
      */
     public function update(Request $request, ProgrammaticReconduction $reconduction)
     {
+        $this->autorizar($reconduction);
+
         // RLS
         if ($reconduction->status !== 0) {
             abort(403, 'El dictamen ha sido cerrado o mandado a revisión, es inmutable.');
         }
 
-        $request->validate([
-            'items' => 'array',
-        ]);
-
-        $items = $request->input('items', []);
-        \Illuminate\Support\Facades\Log::info('Reconduction Update Items Count:', ['count' => count($items)]);
-        \Illuminate\Support\Facades\Log::info('Reconduction Update Items Data:', $items);
-
-        DB::transaction(function () use ($items, $reconduction) {
-            // Recrear items
-            $reconduction->items()->delete();
-
-            foreach ($items as $item) {
-                $reconduction->items()->create([
-                    'substantive_activity_id' => $item['substantive_activity_id'],
-                    'modification_type' => $item['modification_type'] ?? 'increase',
-                    'previous_annual_goal' => $item['previous_annual_goal'] ?? 0,
-                    'new_annual_goal' => $item['new_annual_goal'] ?? 0,
-                    'achieved_so_far' => $item['achieved_so_far'] ?? 0,
-                    'previous_schedule' => $item['previous_schedule'] ?? [],
-                    'new_schedule' => $item['new_schedule'] ?? [],
-                    'justification' => $item['justification'] ?? 'Sin justificación.',
-                ]);
-            }
-        });
+        $this->guardarItems($request, $reconduction);
 
         return redirect()->back()->with('message', 'Borrador de reconducción guardado correctamente.');
     }
@@ -206,28 +180,14 @@ class ReconductionController extends Controller
      */
     public function sendToValidation(Request $request, ProgrammaticReconduction $reconduction)
     {
+        $this->autorizar($reconduction);
+
         if ($reconduction->status !== 0)
             abort(403);
 
         // Guardar automáticamente los items antes de enviar
         if ($request->has('items')) {
-            $items = $request->input('items', []);
-            DB::transaction(function () use ($items, $reconduction) {
-                $reconduction->items()->delete();
-
-                foreach ($items as $item) {
-                    $reconduction->items()->create([
-                        'substantive_activity_id' => $item['substantive_activity_id'],
-                        'modification_type' => $item['modification_type'] ?? 'increase',
-                        'previous_annual_goal' => $item['previous_annual_goal'] ?? 0,
-                        'new_annual_goal' => $item['new_annual_goal'] ?? 0,
-                        'achieved_so_far' => $item['achieved_so_far'] ?? 0,
-                        'previous_schedule' => $item['previous_schedule'] ?? [],
-                        'new_schedule' => $item['new_schedule'] ?? [],
-                        'justification' => $item['justification'] ?? 'Sin justificación.',
-                    ]);
-                }
-            });
+            $this->guardarItems($request, $reconduction);
         }
 
         $reconduction->update(['status' => 1]); // Enviado
@@ -302,6 +262,8 @@ class ReconductionController extends Controller
      */
     public function generatePdf(ProgrammaticReconduction $reconduction)
     {
+        $this->autorizar($reconduction);
+
         if ($reconduction->status !== 2) {
             abort(403, 'El PDF oficial firmado únicamente puede generarse cuando el dictamen de reconducción ha sido completamente validado y aprobado por el administrador.');
         }
@@ -321,5 +283,54 @@ class ReconductionController extends Controller
         ])->setPaper('letter', 'landscape');
 
         return $pdf->stream('Dictamen_' . $reconduction->document_number . '.pdf');
+    }
+
+    /**
+     * Un dictamen sólo lo ven y tocan Planeación y quien lo solicitó.
+     */
+    private function autorizar(ProgrammaticReconduction $reconduction): void
+    {
+        $user = Auth::user();
+
+        if (! $user->hasAnyRole(['Super-Admin', 'PMD-Planeación'])
+            && (int) $reconduction->requested_by !== (int) $user->id) {
+            abort(403, 'Acceso denegado al dictamen.');
+        }
+    }
+
+    /**
+     * Recrea los items del borrador. Cada actividad debe ser del área del
+     * dictamen: al aprobarse se reescribe su programación.
+     */
+    private function guardarItems(Request $request, ProgrammaticReconduction $reconduction): void
+    {
+        $request->validate([
+            'items' => 'array',
+            'items.*.substantive_activity_id' => [
+                'required',
+                'integer',
+                Rule::exists('substantive_activities', 'id')
+                    ->where('administrative_unit_id', $reconduction->administrative_unit_id),
+            ],
+        ]);
+
+        $items = $request->input('items', []);
+
+        DB::transaction(function () use ($items, $reconduction) {
+            $reconduction->items()->delete();
+
+            foreach ($items as $item) {
+                $reconduction->items()->create([
+                    'substantive_activity_id' => $item['substantive_activity_id'],
+                    'modification_type' => $item['modification_type'] ?? 'increase',
+                    'previous_annual_goal' => $item['previous_annual_goal'] ?? 0,
+                    'new_annual_goal' => $item['new_annual_goal'] ?? 0,
+                    'achieved_so_far' => $item['achieved_so_far'] ?? 0,
+                    'previous_schedule' => $item['previous_schedule'] ?? [],
+                    'new_schedule' => $item['new_schedule'] ?? [],
+                    'justification' => $item['justification'] ?? 'Sin justificación.',
+                ]);
+            }
+        });
     }
 }

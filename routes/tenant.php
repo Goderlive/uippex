@@ -26,7 +26,6 @@ Route::middleware([
     Route::get('/', function () {
         return Inertia\Inertia::render('Welcome', [
             'canLogin' => Route::has('login'),
-            'canRegister' => Route::has('register'),
             'laravelVersion' => Illuminate\Foundation\Application::VERSION,
             'phpVersion' => PHP_VERSION,
             'tenantId' => tenant('id'),
