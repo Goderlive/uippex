@@ -29,6 +29,9 @@ app/Http/Controllers/Tenant/PremiumOnboarding/*
 app/Services/Premium/
 storage/import_files/
 app/Http/Controllers/Tenant/Premium/ImporterTXTController.php
+app/Http/Controllers/Tenant/Premium/ImportadorAvancesController.php
+tests/Unit/Premium/
+tests/Feature/Premium/
 public/images/
 app/Filament/Imports/
 

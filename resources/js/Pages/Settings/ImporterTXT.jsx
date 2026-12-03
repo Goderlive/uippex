@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function ImporterTXT({ auth, flash = {}, warnings = [] }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -54,6 +54,12 @@ export default function ImporterTXT({ auth, flash = {}, warnings = [] }) {
                             </h3>
                             <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
                                 Sube el archivo TXT extraído del Sistema Legacy central para cargar de forma automática la estructura de las áreas y ramas sustantivas al Inquilino.
+                            </p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400 -mt-4 mb-6">
+                                ¿Ya está cargada la programación y el ejercicio va avanzado? Carga los avances trimestrales en el{' '}
+                                <Link href={route('settings.import-avances')} className="text-indigo-600 dark:text-indigo-400 underline">
+                                    importador de avances
+                                </Link>.
                             </p>
 
                             <form onSubmit={submit} className="space-y-6 max-w-xl">
