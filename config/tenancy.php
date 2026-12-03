@@ -142,7 +142,10 @@ return [
          * disable asset() helper tenancy and explicitly use tenant_asset() calls in places
          * where you want to use tenant-specific assets (product images, avatars, etc).
          */
-        'asset_helper_tenancy' => true,
+        // Apagado: con true, Vite generaba /tenancy/assets/build/... y buscaba el
+        // build en el storage de cada municipio (404, página en blanco). Los
+        // archivos propios del municipio ya usan tenant_asset() explícitamente.
+        'asset_helper_tenancy' => false,
     ],
 
     /**
