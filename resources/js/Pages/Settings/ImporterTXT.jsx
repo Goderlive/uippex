@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm } from '@inertiajs/react';
 
-export default function ImporterTXT({ auth, flash = {} }) {
+export default function ImporterTXT({ auth, flash = {}, warnings = [] }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         txt_file: null,
     });
@@ -27,7 +27,26 @@ export default function ImporterTXT({ auth, flash = {} }) {
                             <span className="block sm:inline">{flash.message}</span>
                         </div>
                     )}
-                    
+
+                    {warnings.length > 0 && (
+                        <div className="mb-4 bg-amber-50 border border-amber-400 text-amber-900 px-4 py-3 rounded" role="alert">
+                            <p className="font-semibold">
+                                {warnings.length === 1
+                                    ? '1 actividad se cargó, pero conviene revisarla con el municipio'
+                                    : `${warnings.length} actividades se cargaron, pero conviene revisarlas con el municipio`}
+                            </p>
+                            <ul className="mt-2 space-y-2 text-sm">
+                                {warnings.map((w) => (
+                                    <li key={w.line}>
+                                        <span className="font-medium">Línea {w.line} · {w.area} · {w.activity}</span>
+                                        <br />
+                                        {w.message}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
                     <div className="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                         <div className="p-6 text-gray-900 dark:text-gray-100">
                             <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
