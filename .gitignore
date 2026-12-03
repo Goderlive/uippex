@@ -44,3 +44,6 @@ storage/tenant*/
 # Respaldos sueltos que no deben viajar en el repositorio.
 *.bak
 *.orig
+
+# Notas locales de trabajo: no viajan al repositorio público.
+CLAUDE.md
