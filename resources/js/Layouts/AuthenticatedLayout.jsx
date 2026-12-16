@@ -116,6 +116,9 @@ export default function AuthenticatedLayout({ header, children }) {
                                             <Dropdown.Content>
                                                 {canAccessSettings && (
                                                     <>
+                                                        <Dropdown.Link href={route('users.index')}>
+                                                            Usuarios
+                                                        </Dropdown.Link>
                                                         <Dropdown.Link href={route('downloads.index')}>
                                                             Descargas
                                                         </Dropdown.Link>
@@ -285,6 +288,12 @@ export default function AuthenticatedLayout({ header, children }) {
                         </ResponsiveNavLink>
                         {canAccessSettings && (
                             <>
+                                <ResponsiveNavLink
+                                    href={route('users.index')}
+                                    active={route().current('users.*')}
+                                >
+                                    Ajustes: Usuarios
+                                </ResponsiveNavLink>
                                 <ResponsiveNavLink
                                     href={route('downloads.index')}
                                     active={route().current('downloads.*')}
